@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import Container from "./components/ui/Container";
 import { prismadb } from "@/lib/prisma";
 import { leadReadScopeWhere } from "@/lib/authz";
+import { getSubordinateUserIds } from "@/lib/authz/scopes/crm";
 import Link from "next/link";
 import moment from "moment";
 import { getEscalationAlerts } from "@/lib/task-escalation";
@@ -265,10 +266,17 @@ const DashboardPage = async () => {
   let rdUsersList: any[] = [];
   let rdLeadsList: any[] = [];
   if (userRole === "regional_director") {
-    if (currentUser?.region_id) {
+    // Team = anyone in the reporting chain (parentId) OR sharing the RD's region_id.
+    // Matching on region_id alone hid ADs who report to the RD but have no region set,
+    // while the leads scope (parentId based) still showed their leads.
+    const subordinateIds = await getSubordinateUserIds(userId);
+    const teamFilters: any[] = [{ id: { in: subordinateIds } }];
+    if (currentUser?.region_id) teamFilters.push({ region_id: currentUser.region_id });
+    {
       rdUsersList = await prismadb.users.findMany({
         where: {
-          region_id: currentUser.region_id,
+          OR: teamFilters,
+          id: { not: userId },
           role: { in: ["area_director", "channel_partner"] },
           userStatus: "ACTIVE",
         },
