@@ -1225,7 +1225,11 @@ const DashboardPage = async () => {
                       ) : (
                         rdUsersList.map((u) => (
                           <tr key={u.id} className="hover:bg-muted/50 transition-colors">
-                            <td className="py-3 font-medium">{u.name || "N/A"}</td>
+                            <td className="py-3 font-medium">
+                              <Link href={`/crm/team/${u.id}`} className="text-primary hover:underline font-semibold">
+                                {u.name || "N/A"}
+                              </Link>
+                            </td>
                             <td className="py-3 text-muted-foreground">{u.email}</td>
                             <td className="py-3 capitalize font-semibold text-primary">{u.role.replace(/_/g, " ")}</td>
                             <td className="py-3 font-mono">{u.area_id ?? "N/A"}</td>
@@ -1312,7 +1316,11 @@ const DashboardPage = async () => {
                       ) : (
                         adUsersList.map((u) => (
                           <tr key={u.id} className="hover:bg-muted/50 transition-colors">
-                            <td className="py-3 font-medium">{u.name || "N/A"}</td>
+                            <td className="py-3 font-medium">
+                              <Link href={`/crm/team/${u.id}`} className="text-primary hover:underline font-semibold">
+                                {u.name || "N/A"}
+                              </Link>
+                            </td>
                             <td className="py-3 text-muted-foreground">{u.email}</td>
                           </tr>
                         ))
