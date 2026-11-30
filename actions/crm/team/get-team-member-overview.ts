@@ -55,26 +55,71 @@ export type TeamMemberTask = {
   status: string | null;
   dueDateAt: Date | null;
   kind: "task" | "account_task";
+  createdByName: string | null;
+  lead: { id: string; name: string } | null;
 };
 
 export async function getTeamMemberTasks(userId: string): Promise<TeamMemberTask[]> {
+  const select = {
+    id: true,
+    title: true,
+    priority: true,
+    taskStatus: true,
+    dueDateAt: true,
+    createdBy: true,
+  } as const;
   const [tasks, accountTasks] = await Promise.all([
-    prismadb.tasks.findMany({
-      where: { user: userId },
-      select: { id: true, title: true, priority: true, taskStatus: true, dueDateAt: true },
-    }),
-    prismadb.crm_Accounts_Tasks.findMany({
-      where: { user: userId },
-      select: { id: true, title: true, priority: true, taskStatus: true, dueDateAt: true },
-    }),
+    prismadb.tasks.findMany({ where: { user: userId }, select: { ...select, tags: true } }),
+    prismadb.crm_Accounts_Tasks.findMany({ where: { user: userId }, select }),
   ]);
 
+  // Tasks created from a lead (manually or automatically) keep the lead id in tags.leadId.
+  const leadIdOf = (tags: unknown): string | null => {
+    const id = (tags as { leadId?: unknown } | null)?.leadId;
+    return typeof id === "string" ? id : null;
+  };
+  const leadIds = Array.from(
+    new Set(tasks.map((t) => leadIdOf(t.tags)).filter((id): id is string => !!id)),
+  );
+  const creatorIds = Array.from(
+    new Set([...tasks, ...accountTasks].map((t) => t.createdBy).filter((id): id is string => !!id)),
+  );
+
+  const [leads, creators] = await Promise.all([
+    leadIds.length
+      ? prismadb.crm_Leads.findMany({
+          where: { id: { in: leadIds } },
+          select: { id: true, firstName: true, lastName: true, company: true },
+        })
+      : [],
+    creatorIds.length
+      ? prismadb.users.findMany({ where: { id: { in: creatorIds } }, select: { id: true, name: true, email: true } })
+      : [],
+  ]);
+  const leadById = new Map(leads.map((l) => [l.id, l]));
+  const creatorById = new Map(creators.map((c) => [c.id, c.name || c.email]));
+
+  const build = (t: any, kind: TeamMemberTask["kind"], tags?: unknown): TeamMemberTask => {
+    const leadId = leadIdOf(tags);
+    const lead = leadId ? leadById.get(leadId) : undefined;
+    return {
+      id: t.id,
+      title: t.title,
+      priority: t.priority,
+      status: t.taskStatus,
+      dueDateAt: t.dueDateAt,
+      kind,
+      createdByName: t.createdBy ? creatorById.get(t.createdBy) ?? null : null,
+      lead: lead
+        ? { id: lead.id, name: [lead.firstName, lead.lastName].filter(Boolean).join(" ") || lead.company || "Lead" }
+        : null,
+    };
+  };
+
   return [
-    ...tasks.map((t) => ({ ...t, status: t.taskStatus, kind: "task" as const })),
-    ...accountTasks.map((t) => ({ ...t, status: t.taskStatus, kind: "account_task" as const })),
-  ]
-    .map(({ taskStatus: _ignored, ...rest }: any) => rest as TeamMemberTask)
-    .sort((a, b) => (b.dueDateAt?.getTime() ?? 0) - (a.dueDateAt?.getTime() ?? 0));
+    ...tasks.map((t) => build(t, "task", t.tags)),
+    ...accountTasks.map((t) => build(t, "account_task")),
+  ].sort((a, b) => (b.dueDateAt?.getTime() ?? 0) - (a.dueDateAt?.getTime() ?? 0));
 }
 
 export type TeamMemberMeeting = {
