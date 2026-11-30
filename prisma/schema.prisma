@@ -162,6 +162,13 @@ model crm_Assessments {
   report_url        String?
   report_status     String    @default("pending")
   report_ready_at   DateTime?
+  /// Consultant-only briefing page on assessment.ukrba.org (scoring record, review flags, call notes).
+  briefing_url      String?
+  /// FOUNDATION or LEVEL_1..LEVEL_5 as calculated by the assessment app (initial outcome).
+  outcome           String?
+  initial_score     Float?
+  verified_score    Float?
+  review_flag_count Int?
   submitted_at      DateTime  @default(now())
   created_at        DateTime  @default(now())
   updated_at        DateTime  @updatedAt
