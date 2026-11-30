@@ -16,7 +16,7 @@ import { routeByPostcode } from "@/lib/postcode-routing";
  *   event "report"     report link, consultant briefing link, outcome and scores (or failed).
  * Both calls are idempotent, so the app can safely retry.
  *
- * Auth: `Authorization: Bearer <ASSESSMENT_WEBHOOK_TOKEN>`. There is deliberately no default token.
+ * Auth: `Authorization: Bearer <ASSESSMENT_WEBHOOK_TOKEN or WIX_WEBHOOK_TOKEN>`. There is deliberately no default token.
  */
 
 const LEAD_TYPE = "5GBP Free Assessment"; // legacy name, still what dashboards and filters key on
@@ -26,13 +26,18 @@ const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 function authorised(req: Request): boolean | "unconfigured" {
-  const expected = process.env.ASSESSMENT_WEBHOOK_TOKEN?.trim();
-  if (!expected) return "unconfigured";
+  // ASSESSMENT_WEBHOOK_TOKEN, or the existing WIX_WEBHOOK_TOKEN so the UKRBA Railway project can reuse its
+  // current CRM_WEBHOOK_TOKEN. There is deliberately no built-in default token.
+  const expected = [process.env.ASSESSMENT_WEBHOOK_TOKEN, process.env.WIX_WEBHOOK_TOKEN]
+    .map((t) => t?.trim())
+    .filter((t): t is string => !!t);
+  if (expected.length === 0) return "unconfigured";
   const header = req.headers.get("authorization");
-  const given = header?.startsWith("Bearer ") ? header.slice(7).trim() : "";
-  const a = Buffer.from(given);
-  const b = Buffer.from(expected);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  const given = Buffer.from(header?.startsWith("Bearer ") ? header.slice(7).trim() : "");
+  return expected.some((t) => {
+    const b = Buffer.from(t);
+    return given.length === b.length && crypto.timingSafeEqual(given, b);
+  });
 }
 
 export async function POST(req: Request) {
@@ -41,7 +46,7 @@ export async function POST(req: Request) {
   }
   const auth = authorised(req);
   if (auth === "unconfigured") {
-    console.error("ASSESSMENT_WEBHOOK_TOKEN is not set; refusing assessment webhook calls.");
+    console.error("Neither ASSESSMENT_WEBHOOK_TOKEN nor WIX_WEBHOOK_TOKEN is set; refusing assessment webhook calls.");
     return NextResponse.json({ message: "Endpoint not configured" }, { status: 503 });
   }
   if (!auth) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
