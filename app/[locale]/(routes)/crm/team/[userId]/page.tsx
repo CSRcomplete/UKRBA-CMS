@@ -106,7 +106,17 @@ const TeamMemberPage = async ({ params }: Props) => {
             <ul className="space-y-1">
               {overview.recentTasks.map((t) => (
                 <li key={t.id} className="flex justify-between gap-2">
-                  <span className="truncate">{t.title}</span>
+                  <span className="truncate">
+                    {t.title}
+                    {t.lead && (
+                      <>
+                        {" · "}
+                        <Link href={`/crm/leads/${t.lead.id}`} className="text-primary hover:underline">
+                          {t.lead.name}
+                        </Link>
+                      </>
+                    )}
+                  </span>
                   <span className="shrink-0 text-xs text-muted-foreground">
                     {t.dueDateAt ? format(new Date(t.dueDateAt), "d MMM") : ""}
                   </span>

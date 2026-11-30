@@ -12,6 +12,13 @@ import {
   getTeamMemberMeetings,
 } from "@/actions/crm/team/get-team-member-overview";
 
+// Same wording as the Tasks section so both pages read the same.
+const TASK_STATUS_LABELS: Record<string, string> = {
+  PENDING: "Assigned",
+  ACTIVE: "In Progress",
+  COMPLETE: "Complete",
+};
+
 interface Props {
   params: Promise<{ userId: string; section: string }>;
 }
@@ -44,6 +51,8 @@ const TeamMemberSectionPage = async ({ params }: Props) => {
                 <thead>
                   <tr className="border-b">
                     <th className="p-3 font-medium">Task</th>
+                    <th className="p-3 font-medium">Lead</th>
+                    <th className="p-3 font-medium">Created by</th>
                     <th className="p-3 font-medium">Priority</th>
                     <th className="p-3 font-medium">Status</th>
                     <th className="p-3 font-medium">Due</th>
@@ -53,8 +62,18 @@ const TeamMemberSectionPage = async ({ params }: Props) => {
                   {tasks.map((t) => (
                     <tr key={`${t.kind}-${t.id}`}>
                       <td className="p-3 font-medium">{t.title}</td>
+                      <td className="p-3">
+                        {t.lead ? (
+                          <Link href={`/crm/leads/${t.lead.id}`} className="text-primary hover:underline">
+                            {t.lead.name}
+                          </Link>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </td>
+                      <td className="p-3 text-muted-foreground">{t.createdByName ?? "—"}</td>
                       <td className="p-3 capitalize">{t.priority}</td>
-                      <td className="p-3"><Badge variant="secondary">{t.status ?? "—"}</Badge></td>
+                      <td className="p-3"><Badge variant="secondary">{t.status ? TASK_STATUS_LABELS[t.status] ?? t.status : "—"}</Badge></td>
                       <td className="p-3 text-muted-foreground">
                         {t.dueDateAt ? format(new Date(t.dueDateAt), "d MMM yyyy") : "—"}
                       </td>
