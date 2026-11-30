@@ -17,20 +17,55 @@ import {
 import type { AssessmentRow } from "@/actions/crm/get-assessments";
 import { assessmentQuestionLabel, formatAssessmentAnswer } from "@/lib/assessment-questions";
 
+function outcomeLabel(o: string | null) {
+  if (!o) return null;
+  return o === "FOUNDATION" ? "Foundation" : o.replace("LEVEL_", "Level ");
+}
+
 function ReportCell({ row }: { row: AssessmentRow }) {
   if (row.reportUrl) {
     return (
-      <a
-        href={row.reportUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={(e) => e.stopPropagation()}
-        className="inline-flex items-center gap-1 text-primary hover:underline"
-      >
-        <FileText className="h-4 w-4" />
-        View report
-        <ExternalLink className="h-3 w-3" />
-      </a>
+      <div className="space-y-1">
+        {row.outcome && (
+          <div className="text-xs font-medium">
+            {outcomeLabel(row.outcome)}
+            {row.initialScore !== null && ` · ${row.initialScore.toFixed(2)}/5`}
+          </div>
+        )}
+        <a
+          href={row.reportUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => e.stopPropagation()}
+          className="inline-flex items-center gap-1 text-primary hover:underline"
+        >
+          <FileText className="h-4 w-4" />
+          View report
+          <ExternalLink className="h-3 w-3" />
+        </a>
+        {row.briefingUrl && (
+          <div>
+            <a
+              href={row.briefingUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+            >
+              Consultant briefing
+              {row.reviewFlagCount ? ` (${row.reviewFlagCount} flag${row.reviewFlagCount > 1 ? "s" : ""})` : ""}
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          </div>
+        )}
+      </div>
+    );
+  }
+  if (row.reportStatus === "failed") {
+    return (
+      <Badge variant="outline" className="text-red-700 border-red-300">
+        Report failed
+      </Badge>
     );
   }
   return (

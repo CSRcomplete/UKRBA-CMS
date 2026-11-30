@@ -22,6 +22,11 @@ export type AssessmentRow = {
   answers: Record<string, unknown> | null;
   reportUrl: string | null;
   reportStatus: string;
+  briefingUrl: string | null;
+  outcome: string | null;
+  initialScore: number | null;
+  verifiedScore: number | null;
+  reviewFlagCount: number | null;
   leadId: string | null;
   leadName: string | null;
   regionalDirector: string | null;
@@ -90,6 +95,11 @@ async function fetchAssessments(leadId?: string): Promise<AssessmentRow[]> {
     answers: (r.answers as Record<string, unknown> | null) ?? null,
     reportUrl: r.report_url,
     reportStatus: r.report_status,
+    briefingUrl: r.briefing_url,
+    outcome: r.outcome,
+    initialScore: r.initial_score,
+    verifiedScore: r.verified_score,
+    reviewFlagCount: r.review_flag_count,
     leadId: r.lead?.id ?? null,
     leadName: r.lead
       ? `${r.lead.firstName || ""} ${r.lead.lastName || ""}`.trim() || r.lead.company
